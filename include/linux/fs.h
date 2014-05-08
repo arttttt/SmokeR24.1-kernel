@@ -1985,7 +1985,7 @@ extern bool fs_fully_visible(struct file_system_type *);
 
 extern int current_umask(void);
 
-static inline struct inode *file_inode(struct file *f)
+static inline struct inode *file_inode(const struct file *f)
 {
 	return f->f_inode;
 }
