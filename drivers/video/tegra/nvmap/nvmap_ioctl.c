@@ -391,6 +391,37 @@ int nvmap_ioctl_create(struct file *filp, unsigned int cmd, void __user *arg)
 				arg, &op, sizeof(op), 1);
 }
 
+int nvmap_ioctl_create_from_va(struct file *filp, unsigned int cmd, void __user *arg)
+{
+	int fd;
+	int err;
+	struct nvmap_create_handle_from_va op;
+	struct nvmap_handle_ref *ref = NULL;
+	struct nvmap_client *client = filp->private_data;
+
+	if (copy_from_user(&op, arg, sizeof(op)))
+		return -EFAULT;
+
+	if (!client)
+		return -ENODEV;
+
+	ref = nvmap_create_handle_from_va(client, op.va, op.size);
+	if (IS_ERR(ref))
+		return PTR_ERR(ref);
+
+	err = nvmap_alloc_handle_from_va(client, ref->handle,
+					 op.va, op.flags);
+	if (err) {
+		nvmap_free_handle(client, ref->handle);
+		return err;
+	}
+
+	fd = nvmap_get_dmabuf_fd(client, ref->handle);
+	op.handle = fd;
+	return nvmap_install_fd(client, ref->handle, fd,
+				arg, &op, sizeof(op), 1);
+}
+
 int nvmap_ioctl_get_param(struct file *filp, void __user *arg, bool is32)
 {
 #ifdef CONFIG_COMPAT
