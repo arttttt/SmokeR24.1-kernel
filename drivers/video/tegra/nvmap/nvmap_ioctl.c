@@ -391,7 +391,7 @@ int nvmap_ioctl_create(struct file *filp, unsigned int cmd, void __user *arg)
 				arg, &op, sizeof(op), 1);
 }
 
-int nvmap_ioctl_create_from_va(struct file *filp, unsigned int cmd, void __user *arg)
+int nvmap_ioctl_create_from_va(struct file *filp, void __user *arg)
 {
 	int fd;
 	int err;
