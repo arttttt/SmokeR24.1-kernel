@@ -212,7 +212,7 @@ out:
 
 static int nvmap_install_fd(struct nvmap_client *client,
 	struct nvmap_handle *handle, int fd, void __user *arg,
-	void *op, size_t op_size, bool free)
+	void *op, size_t op_size, bool free, struct dma_buf *dmabuf)
 {
 	int err = 0;
 
@@ -226,13 +226,15 @@ static int nvmap_install_fd(struct nvmap_client *client,
 		goto copy_fail;
 	}
 
-	fd_install(fd, handle->dmabuf->file);
+	fd_install(fd, dmabuf->file);
 	return err;
 
 copy_fail:
 	put_unused_fd(fd);
 fd_fail:
-	if (free)
+	if (dmabuf)
+		dma_buf_put(dmabuf);
+	if (free && handle)
 		nvmap_free_handle(client, handle);
 	return err;
 }
@@ -242,6 +244,7 @@ int nvmap_ioctl_getfd(struct file *filp, void __user *arg)
 	struct nvmap_handle *handle;
 	struct nvmap_create_handle op;
 	struct nvmap_client *client = filp->private_data;
+	struct dma_buf *dmabuf;
 
 	if (copy_from_user(&op, arg, sizeof(op)))
 		return -EFAULT;
@@ -252,9 +255,10 @@ int nvmap_ioctl_getfd(struct file *filp, void __user *arg)
 
 	op.fd = nvmap_get_dmabuf_fd(client, handle);
 	nvmap_handle_put(handle);
+	dmabuf = IS_ERR_VALUE(op.fd) ? NULL : handle->dmabuf;
 
 	return nvmap_install_fd(client, handle,
-				op.fd, arg, &op, sizeof(op), 0);
+				op.fd, arg, &op, sizeof(op), 0, dmabuf);
 }
 
 int nvmap_ioctl_alloc(struct file *filp, void __user *arg)
@@ -388,7 +392,8 @@ int nvmap_ioctl_create(struct file *filp, unsigned int cmd, void __user *arg)
 	op.handle = fd;
 
 	return nvmap_install_fd(client, ref->handle, fd,
-				arg, &op, sizeof(op), 1);
+				arg, &op, sizeof(op), 1,
+				IS_ERR_VALUE(fd) ? NULL : ref->handle->dmabuf);
 }
 
 int nvmap_ioctl_create_from_va(struct file *filp, void __user *arg)
@@ -420,7 +425,8 @@ int nvmap_ioctl_create_from_va(struct file *filp, void __user *arg)
 	fd = nvmap_get_dmabuf_fd(client, ref->handle);
 	op.handle = fd;
 	return nvmap_install_fd(client, ref->handle, fd,
-				arg, &op, sizeof(op), 1);
+				arg, &op, sizeof(op), 1,
+				IS_ERR_VALUE(fd) ? NULL : ref->handle->dmabuf);
 }
 
 int nvmap_ioctl_get_param(struct file *filp, void __user *arg, bool is32)
@@ -832,7 +838,8 @@ int nvmap_ioctl_create_from_ivc(struct file *filp, void __user *arg)
 	fd = nvmap_get_dmabuf_fd(client, ref->handle);
 	op.handle = fd;
 	err = nvmap_install_fd(client, ref->handle, fd,
-				arg, &op, sizeof(op), 1);
+				arg, &op, sizeof(op), 1,
+				IS_ERR_VALUE(fd) ? NULL : ref->handle->dmabuf);
 	if (err)
 		return err;
 
