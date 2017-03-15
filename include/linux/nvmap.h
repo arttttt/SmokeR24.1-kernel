@@ -142,7 +142,10 @@ struct nvmap_create_handle_from_va {
 	__u64 va;		/* FromVA*/
 	__u32 size;		/* non-zero for partial memory VMA. zero for end of VMA */
 	__u32 flags;		/* wb/wc/uc/iwb, tag etc. */
-	__u32 handle;		/* returns nvmap handle */
+	union {
+		__u32 handle;		/* returns nvmap handle */
+		__u64 size64;		/* used when size is 0 */
+	};
 };
 
 struct nvmap_alloc_handle {
