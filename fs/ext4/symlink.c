@@ -127,6 +127,7 @@ const struct inode_operations ext4_symlink_inode_operations = {
 	.setattr	= ext4_setattr,
 	.setxattr	= generic_setxattr,
 	.getxattr	= generic_getxattr,
+	.getattr	= ext4_getattr,
 	.listxattr	= ext4_listxattr,
 	.removexattr	= generic_removexattr,
 };
@@ -137,6 +138,7 @@ const struct inode_operations ext4_fast_symlink_inode_operations = {
 	.setattr	= ext4_setattr,
 	.setxattr	= generic_setxattr,
 	.getxattr	= generic_getxattr,
+	.getattr	= ext4_getattr,
 	.listxattr	= ext4_listxattr,
 	.removexattr	= generic_removexattr,
 };
