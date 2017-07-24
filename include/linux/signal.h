@@ -2,12 +2,19 @@
 #define _LINUX_SIGNAL_H
 
 #include <linux/list.h>
+#include <linux/string.h>
 #include <uapi/linux/signal.h>
 
 struct task_struct;
 
 /* for sysctl */
 extern int print_fatal_signals;
+
+static inline void clear_siginfo(struct siginfo *info)
+{
+	memset(info, 0, sizeof(*info));
+}
+
 /*
  * Real Time signals may be queued.
  */
