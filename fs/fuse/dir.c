@@ -980,9 +980,16 @@ static int fuse_update_get_attr(struct inode *inode, struct file *file,
 {
 	struct fuse_inode *fi = get_fuse_inode(inode);
 	int err = 0;
+	bool sync;
 
-	if (!(flags & AT_STATX_DONT_SYNC) &&
-	    fi->i_time < get_jiffies_64()) {
+	if (flags & AT_STATX_FORCE_SYNC)
+		sync = true;
+	else if (flags & AT_STATX_DONT_SYNC)
+		sync = false;
+	else
+		sync = fi->i_time < get_jiffies_64();
+
+	if (sync) {
 		err = fuse_do_getattr(inode, stat, file);
 	} else if (stat) {
 		generic_fillattr(inode, stat);
