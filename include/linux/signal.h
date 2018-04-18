@@ -15,6 +15,8 @@ static inline void clear_siginfo(struct siginfo *info)
 	memset(info, 0, sizeof(*info));
 }
 
+int copy_siginfo_from_user(struct siginfo *to, const struct siginfo __user *from);
+
 /*
  * Real Time signals may be queued.
  */
