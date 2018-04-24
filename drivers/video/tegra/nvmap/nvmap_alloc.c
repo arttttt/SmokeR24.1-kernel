@@ -230,8 +230,9 @@ static int alloc_handle_from_va(struct nvmap_client *client,
 				 ulong vaddr)
 {
 	int nr_page = h->size >> PAGE_SHIFT;
-	int user_pages;
 	struct page **pages;
+	int user_pages;
+	int ret = 0;
 
 	pages = nvmap_altalloc(nr_page * sizeof(*pages));
 	if (!pages)
@@ -243,8 +244,15 @@ static int alloc_handle_from_va(struct nvmap_client *client,
 					 1/*write*/, 1, /* force */
 					 pages, NULL);
 	up_read(&current->mm->mmap_sem);
-	if (user_pages != nr_page)
-		goto fail_get_user_pages;
+	if (user_pages != nr_page) {
+		ret = user_pages < 0 ? user_pages : -ENOMEM;
+		pr_err("get_user_pages requested/got: %d/%d]\n", nr_page,
+				user_pages);
+		while (--user_pages >= 0)
+			put_page(pages[user_pages]);
+		nvmap_altfree(pages, nr_page * sizeof(*pages));
+		return ret;
+	}
 
 	nvmap_flush_cache(&pages[0], nr_page);
 	h->pgalloc.pages = pages;
@@ -254,14 +262,7 @@ static int alloc_handle_from_va(struct nvmap_client *client,
 	h->from_va = true;
 	mb();
 	h->alloc = true;
-	return 0;
-
-fail_get_user_pages:
-	pr_debug("get_user_pages requested/got: %d/%d]\n", nr_page, user_pages);
-	while (--user_pages >= 0)
-		put_page(pages[user_pages]);
-	nvmap_altfree(pages, nr_page * sizeof(*pages));
-	return -ENOMEM;
+	return ret;
 }
 
 /* small allocations will try to allocate from generic OS memory before
