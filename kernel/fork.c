@@ -1247,15 +1247,20 @@ static int pidfd_release(struct inode *inode, struct file *file)
  */
 static int pidfd_show_fdinfo(struct seq_file *m, struct file *f)
 {
-	struct pid_namespace *ns = file_inode(m->file)->i_sb->s_fs_info;
 	struct pid *pid = f->private_data;
-	pid_t nr = pid_nr_ns(pid, ns);
+	struct pid_namespace *ns;
+	pid_t nr = -1;
+
+	if (likely(pid_has_task(pid, PIDTYPE_PID))) {
+		ns = file_inode(m->file)->i_sb->s_fs_info;
+		nr = pid_nr_ns(pid, ns);
+	}
 
 	seq_printf(m, "Pid:\t%d", nr);
 
 #ifdef CONFIG_PID_NS
 	seq_printf(m, "\nNSpid:\t%d", nr);
-	if (nr) {
+	if (nr > 0) {
 		int i;
 
 		/* If nr is non-zero it means that 'pid' is valid and that
