@@ -70,21 +70,26 @@ struct nvmap_handle_ref *nvmap_create_handle_from_va(struct nvmap_client *client
 {
 	struct vm_area_struct *vma;
 	struct nvmap_handle_ref *ref;
+	struct mm_struct *mm = current->mm;
 
 	/* don't allow non-page aligned addresses. */
 	if (vaddr & ~PAGE_MASK)
 		return ERR_PTR(-EINVAL);
 
-	vma = find_vma(current->mm, vaddr);
+	down_read(&mm->mmap_sem);
+	vma = find_vma(mm, vaddr);
 
 	if (unlikely(!vma) || (unlikely(vaddr < vma->vm_start )) ||
 	    unlikely(vaddr >= vma->vm_end) ||
 	    unlikely(size > vma->vm_end - vma->vm_start)) {
+		up_read(&mm->mmap_sem);
 		return ERR_PTR(-EINVAL);
 	}
 
 	if (!size)
 		size = vma->vm_end - vaddr;
+	up_read(&mm->mmap_sem);
+
 	ref = nvmap_create_handle(client, PAGE_ALIGN(size));
 	if (!IS_ERR(ref))
 		ref->handle->orig_size = size;
