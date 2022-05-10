@@ -61,7 +61,7 @@ static int seq_show(struct seq_file *m, void *v)
 	return ret;
 }
 
-static int seq_fdinfo_open(struct inode *inode, struct file *file)
+static int proc_fdinfo_access_allowed(struct inode *inode)
 {
 	bool allowed = false;
 	struct task_struct *task = get_proc_task(inode);
@@ -74,6 +74,16 @@ static int seq_fdinfo_open(struct inode *inode, struct file *file)
 
 	if (!allowed)
 		return -EACCES;
+
+	return 0;
+}
+
+static int seq_fdinfo_open(struct inode *inode, struct file *file)
+{
+	int ret = proc_fdinfo_access_allowed(inode);
+
+	if (ret)
+		return ret;
 
 	return single_open(file, seq_show, inode);
 }
@@ -380,12 +390,23 @@ static int proc_readfdinfo(struct file *filp, void *dirent, filldir_t filldir)
 				  proc_fdinfo_instantiate);
 }
 
+static int proc_open_fdinfo(struct inode *inode, struct file *file)
+{
+	int ret = proc_fdinfo_access_allowed(inode);
+
+	if (ret)
+		return ret;
+
+	return 0;
+}
+
 const struct inode_operations proc_fdinfo_inode_operations = {
 	.lookup		= proc_lookupfdinfo,
 	.setattr	= proc_setattr,
 };
 
 const struct file_operations proc_fdinfo_operations = {
+	.open		= proc_open_fdinfo,
 	.read		= generic_read_dir,
 	.readdir	= proc_readfdinfo,
 	.llseek		= default_llseek,
