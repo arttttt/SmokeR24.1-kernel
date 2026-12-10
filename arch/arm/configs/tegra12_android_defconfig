@@ -830,3 +830,9 @@ CONFIG_NLS_ASCII=y
 CONFIG_SYN_COOKIES=y
 CONFIG_CRYPTO_XTS=y
 # CONFIG_ANDROID_PARANOID_NETWORK is not set
+
+# USB functions the postmarketOS initramfs creates. NCM is its default
+# network function and the one macOS drives, which has no RNDIS driver;
+# RNDIS stays for Linux hosts. ACM gives its debug shell a serial line.
+CONFIG_USB_CONFIGFS_NCM=y
+CONFIG_USB_CONFIGFS_ACM=y
