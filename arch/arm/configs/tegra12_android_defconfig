@@ -835,3 +835,16 @@ CONFIG_CRYPTO_XTS=y
 # RNDIS stays for Linux hosts. ACM gives its debug shell a serial line.
 CONFIG_USB_CONFIGFS_NCM=y
 CONFIG_USB_CONFIGFS_ACM=y
+
+# The Android container. Halium runs Android in LXC, with its own mount,
+# PID, UTS and IPC namespaces and the host's network (lxc.net.0.type =
+# none in Halium's and Droidian's lxc-android). These are the options of
+# pmbootstrap's "containers" category that such a container uses; the
+# rest of it is container networking and Docker's storage. Under
+# NAMESPACES, UTS_NS, IPC_NS, PID_NS and NET_NS default to y; USER_NS
+# stays off, the container being a privileged one. CHECKPOINT_RESTORE is
+# there because the category marks it as needed for lxc.
+CONFIG_NAMESPACES=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_CGROUP_DEVICE=y
+CONFIG_CHECKPOINT_RESTORE=y
