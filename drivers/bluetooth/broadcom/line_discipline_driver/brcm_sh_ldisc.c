@@ -1792,6 +1792,19 @@ error_state:
 }
 
 
+/*
+ * Takes the request for the line discipline back: the chip's sleep control
+ * stopped, and "install", which UIM polls, cleared.
+ */
+static void brcm_sh_ldisc_withdraw(struct hci_uart *hu)
+{
+    brcm_btsleep_stop(sleep);
+    hu->ldisc_install = V4L2_STATUS_OFF;
+
+    /* send uninstall notification to UIM */
+    sysfs_notify(&hu->brcm_pdev->dev.kobj, NULL, "install");
+}
+
 /**
  * brcm_sh_ldisc_stop - called  on the last un-registration */
 
@@ -1801,11 +1814,7 @@ long brcm_sh_ldisc_stop(struct hci_uart *hu)
 
     INIT_COMPLETION(hu->ldisc_installed);
 
-    brcm_btsleep_stop(sleep);
-    hu->ldisc_install = V4L2_STATUS_OFF;
-
-    /* send uninstall notification to UIM */
-    sysfs_notify(&hu->brcm_pdev->dev.kobj, NULL, "install");
+    brcm_sh_ldisc_withdraw(hu);
 
     /* wait for ldisc to be un-installed */
     err = wait_for_completion_timeout(&hu->ldisc_installed,
@@ -1849,6 +1858,18 @@ long brcm_sh_ldisc_start(struct hci_uart *hu)
                 msecs_to_jiffies(LDISC_TIME));
         if (!err) { /* timeout */
             pr_err("line disc installation timed out ");
+            /*
+             * No tty took the line discipline: UIM, which attaches it, is
+             * not running, as with an Android whose Bluetooth stack has
+             * not started yet. Nothing will uninstall it and no tty will
+             * close, so take the request back and fail now instead of
+             * waiting for both, some 21 s, and retrying in vain.
+             */
+            if (!hu->tty) {
+                brcm_sh_ldisc_withdraw(hu);
+                err = -ETIMEDOUT;
+                break;
+            }
             INIT_COMPLETION(hu->tty_close_complete);
             err = brcm_sh_ldisc_stop(hu);
             cl_err = wait_for_completion_timeout(&hu->tty_close_complete,
