@@ -823,7 +823,6 @@ static int bq27x00_battery_current(struct bq27x00_device_info *di,
 	if (di->chip == BQ27500) {
 		/* bq27500 returns signed value */
 		val->intval = (int)((s16)curr) * 1000;
-		val->intval = val->intval * (-1);
 	} else {
 		if (di->cache.flags & BQ27000_FLAG_CHGS) {
 			dev_dbg(&di->client->dev, "negative current!\n");
