@@ -628,7 +628,12 @@ static irqreturn_t isl29035_interrupt(int irq, void *dev)
 				value_report += 1;
 		}
 
-		data->als_last_value = value;
+		/*
+		 * What was reported, which the input core compares the next
+		 * report with: the first one after an enable then always
+		 * differs from it, and is not dropped.
+		 */
+		data->als_last_value = value_report;
 
 		input_report_abs(data->als_input, ABS_MISC, value_report);
 		input_sync(data->als_input);
