@@ -1833,9 +1833,10 @@ int fmc_prepare(struct fmdrv_ops *fmdev)
     fmdev->rx.audio_mode = FM_AUTO_MODE;
     fmdev->rx.audio_path = FM_AUDIO_NONE;
     fmdev->rx.sch_step = FM_STEP_NONE;
+    /* A receiver only: no modulator ioctl and write() refuses */
     fmdev->device_info.capabilities = V4L2_CAP_HW_FREQ_SEEK | V4L2_CAP_TUNER |
-                                V4L2_CAP_RADIO | V4L2_CAP_MODULATOR |
-                                V4L2_CAP_AUDIO | V4L2_CAP_READWRITE | V4L2_CAP_RDS_CAPTURE;
+                                V4L2_CAP_RADIO | V4L2_CAP_AUDIO |
+                                V4L2_CAP_READWRITE | V4L2_CAP_RDS_CAPTURE;
     fmdev->device_info.type = V4L2_TUNER_RADIO;
     fmdev->device_info.rxsubchans = V4L2_TUNER_SUB_MONO | V4L2_TUNER_SUB_STEREO;
     fmdev->device_info.tuner_capability =V4L2_TUNER_CAP_STEREO | V4L2_TUNER_CAP_LOW | V4L2_TUNER_CAP_RDS;
